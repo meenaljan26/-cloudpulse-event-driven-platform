@@ -1,0 +1,36 @@
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: order-service}
+spec:
+  selector: {matchLabels: {app: order-service}}
+  template:
+    metadata: {labels: {app: order-service}}
+    spec:
+      containers:
+        - name: order-service
+          image: cloudpulse/order-service:v1
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: POSTGRES_PASSWORD
+              valueFrom: {secretKeyRef: {name: db-secret, key: POSTGRES_PASSWORD}}
+            - {name: DATABASE_URL, value: "postgresql+psycopg2://cloudpulse_user:$(POSTGRES_PASSWORD)@postgres:5432/cloudpulse"}
+            - {name: KAFKA_SERVER, value: "kafka:9092"}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: order-consumer}
+spec:
+  selector: {matchLabels: {app: order-consumer}}
+  template:
+    metadata: {labels: {app: order-consumer}}
+    spec:
+      containers:
+        - name: order-consumer
+          image: cloudpulse/order-consumer:v1
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: POSTGRES_PASSWORD
+              valueFrom: {secretKeyRef: {name: db-secret, key: POSTGRES_PASSWORD}}
+            - {name: DATABASE_URL, value: "postgresql+psycopg2://cloudpulse_user:$(POSTGRES_PASSWORD)@postgres:5432/cloudpulse"}
+            - {name: KAFKA_SERVER, value: "kafka:9092"}
