@@ -1,0 +1,18 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: cloudpulse
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/meenaljan26/-cloudpulse-event-driven-platform.git
+    targetRevision: main
+    path: infrastructure/kubernetes
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: cloudpulse
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
