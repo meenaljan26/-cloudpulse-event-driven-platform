@@ -1,0 +1,94 @@
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: monitoring-config}
+data:
+  prometheus.yml: |
+    global: {scrape_interval: 15s}
+    scrape_configs:
+      - job_name: prometheus
+        static_configs: [{targets: ["localhost:9090"]}]
+      - job_name: kafka-exporter
+        static_configs: [{targets: ["kafka-exporter:9308"]}]
+  datasource.yml: |
+    apiVersion: 1
+    datasources:
+      - {name: Prometheus, uid: prometheus, type: prometheus, access: proxy, url: "http://prometheus:9090", isDefault: true}
+  dashboards.yml: |
+    apiVersion: 1
+    providers:
+      - {name: cloudpulse, type: file, options: {path: /dashboards}}
+  cloudpulse.json: |
+    {"uid":"cloudpulse-k8s","title":"CloudPulse Kubernetes","refresh":"10s","time":{"from":"now-15m","to":"now"},"panels":[
+     {"id":1,"title":"Targets up","type":"stat","gridPos":{"x":0,"y":0,"w":12,"h":8},"targets":[{"refId":"A","expr":"up","legendFormat":"{{job}}"}]},
+     {"id":2,"title":"Consumer lag","type":"timeseries","gridPos":{"x":12,"y":0,"w":12,"h":8},"targets":[{"refId":"A","expr":"sum by (consumergroup) (kafka_consumergroup_lag)","legendFormat":"{{consumergroup}}"}]}]}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: kafka-exporter}
+spec:
+  selector: {matchLabels: {app: kafka-exporter}}
+  template:
+    metadata: {labels: {app: kafka-exporter}}
+    spec:
+      containers:
+        - name: kafka-exporter
+          image: danielqsj/kafka-exporter:v1.9.0
+          args: ["--kafka.server=kafka:9092"]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: kafka-exporter}
+spec:
+  selector: {app: kafka-exporter}
+  ports: [{port: 9308}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: prometheus}
+spec:
+  selector: {matchLabels: {app: prometheus}}
+  template:
+    metadata: {labels: {app: prometheus}}
+    spec:
+      containers:
+        - name: prometheus
+          image: prom/prometheus:v3.5.0
+          volumeMounts:
+            - {name: config, mountPath: /etc/prometheus/prometheus.yml, subPath: prometheus.yml}
+      volumes:
+        - {name: config, configMap: {name: monitoring-config}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: prometheus}
+spec:
+  selector: {app: prometheus}
+  ports: [{port: 9090}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: grafana}
+spec:
+  selector: {matchLabels: {app: grafana}}
+  template:
+    metadata: {labels: {app: grafana}}
+    spec:
+      containers:
+        - name: grafana
+          image: grafana/grafana:11.6.0
+          env:
+            - name: GF_SECURITY_ADMIN_PASSWORD
+              valueFrom: {secretKeyRef: {name: grafana-secret, key: password}}
+          volumeMounts:
+            - {name: config, mountPath: /etc/grafana/provisioning/datasources/datasource.yml, subPath: datasource.yml}
+            - {name: config, mountPath: /etc/grafana/provisioning/dashboards/dashboards.yml, subPath: dashboards.yml}
+            - {name: config, mountPath: /dashboards/cloudpulse.json, subPath: cloudpulse.json}
+      volumes:
+        - {name: config, configMap: {name: monitoring-config}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: grafana}
+spec:
+  selector: {app: grafana}
+  ports: [{port: 3000}]
