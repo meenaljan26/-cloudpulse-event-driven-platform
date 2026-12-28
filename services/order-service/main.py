@@ -52,7 +52,18 @@ orders = Table(
 )
 
 # Create the table if it does not exist
-metadata.create_all(engine)
+import time
+from sqlalchemy.exc import OperationalError
+
+for attempt in range(10):
+    try:
+        metadata.create_all(engine)
+        break
+    except OperationalError:
+        if attempt == 9:
+            raise
+        print("Database not ready, retrying...", flush=True)
+        time.sleep(3)
 
 
 # FastAPI application
