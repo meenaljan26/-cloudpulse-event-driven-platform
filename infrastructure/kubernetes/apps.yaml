@@ -10,7 +10,7 @@ spec:
     spec:
       containers:
         - name: order-service
-          image: cloudpulse/order-service:v1
+          image: ghcr.io/meenaljan26/cloudpulse-order-service:d5941004a2eb6e62d3fb0c59d930a19ac58707bb
           imagePullPolicy: IfNotPresent
           env:
             - name: POSTGRES_PASSWORD
@@ -28,7 +28,7 @@ spec:
     spec:
       containers:
         - name: order-consumer
-          image: cloudpulse/order-consumer:v1
+          image: ghcr.io/meenaljan26/cloudpulse-order-consumer:d5941004a2eb6e62d3fb0c59d930a19ac58707bb
           imagePullPolicy: IfNotPresent
           env:
             - name: POSTGRES_PASSWORD
