@@ -25,6 +25,7 @@ spec:
           readinessProbe:
             exec: {command: [pg_isready, -U, cloudpulse_user, -d, cloudpulse]}
             timeoutSeconds: 5
+            timeoutSeconds: 5
           volumeMounts:
             - {name: init, mountPath: /docker-entrypoint-initdb.d}
             - {name: data, mountPath: /var/lib/postgresql/data}
