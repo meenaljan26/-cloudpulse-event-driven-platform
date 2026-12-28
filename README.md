@@ -25,3 +25,10 @@ Python, Kafka, PostgreSQL, Docker Compose, Kubernetes, Argo CD, GitHub Actions, 
 - Kafka in Kubernetes has no persistent storage
 - Monitoring runs on Docker Compose only
 - Runs locally, no cloud deployment
+
+## Screenshots
+### Consumer lag: backlog and recovery
+![Consumer lag](docs/images/consumer-lag.png)
+
+### Argo CD
+![Argo CD](docs/images/argocd.png)
